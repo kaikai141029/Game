@@ -26,10 +26,10 @@
     <canvas id="titleBgCanvas"></canvas>
     <div class="title-logo">ARCANE &amp; BLADE</div>
     <div class="title-sub">〜 INFINITY SKY BATTLE 〜</div>
-    <button class="btn-start" id="startBtn">▶ 魔法陣を起動して開始</button>
+    <button class="btn-start" id="startBtn" onclick="document.getElementById('titleScreen').style.display='none'; if(typeof audio!=='undefined') audio.init();">▶ 魔法陣を起動して開始</button>
   </div>
 
-  <!-- 1. 詠唱メイン画面（1画面完結） -->
+  <!-- 1. 詠唱メイン画面 -->
   <div id="chantScreen" class="screen-panel">
     <div class="status-card">
       <div class="lv-row">
@@ -76,7 +76,7 @@
     </div>
   </div>
 
-  <!-- 2. フルスクリーン2D空中バトル（トレーニング）フィールド -->
+  <!-- 2. フルスクリーン2D空中バトルフィールド -->
   <div id="arenaScreen" class="fullscreen-arena" style="display:none;">
     <div class="arena-top-hud">
       <button class="btn-back-chant" id="backToChantBtn">🔙 詠唱に戻る</button>
@@ -116,6 +116,12 @@
     </div>
   </div>
 
+  <script>
+    window.addEventListener('error', function(e) {
+      var el = document.getElementById('sysStatus');
+      if (el) el.textContent = 'ERR(' + e.lineno + '行目): ' + e.message;
+    });
+  </script>
   <script src="game.js"></script>
 </body>
 </html>
