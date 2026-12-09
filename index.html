@@ -7,78 +7,110 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ARCANE & BLADE">
-<meta name="theme-color" content="#07070f">
-<title>ARCANE &amp; BLADE - 魔法＆魔剣バトル</title>
+<meta name="theme-color" content="#05050c">
+<title>ARCANE &amp; BLADE - INFINITY</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <!-- 動作監視パッチ -->
+  <!-- システム監視パッチ -->
   <div class="system-patch-bar">
-    <div class="patch-item">
-      <span class="status-dot" id="sysDot"></span>
-      <span id="sysStatus">SYSTEM: OK</span>
-    </div>
+    <div class="patch-item"><span class="status-dot"></span><span id="sysStatus">SYSTEM: OK</span></div>
     <div class="patch-item" id="fpsMonitor">FPS: 60</div>
     <div class="patch-item" id="particleMonitor">粒子: 0</div>
-    <div class="patch-item" id="audioMonitor">音響: 待機中</div>
-    <div class="patch-item">
-      <button class="btn-dev-lv" id="devLvUpBtn">⚡ Lv.10即解放</button>
-    </div>
+    <div class="patch-item" id="audioMonitor">音響: 待機</div>
   </div>
 
   <!-- タイトル画面 -->
   <div id="titleScreen">
     <canvas id="titleBgCanvas"></canvas>
     <div class="title-logo">ARCANE &amp; BLADE</div>
-    <div class="title-sub">〜 詠唱・コンボ・魔法＆魔剣バトル 〜</div>
+    <div class="title-sub">〜 INFINITY SKY BATTLE 〜</div>
     <button class="btn-start" id="startBtn">▶ 魔法陣を起動して開始</button>
   </div>
 
-  <!-- メイン画面 -->
-  <div class="game-container">
-    <div class="player-status-bar">
-      <div class="lv-box">
-        <div class="lv-badge" id="levelDisplay">Lv.1</div>
-        <div class="exp-bar-wrap">
-          <div class="exp-bar-fill" id="expBarFill"></div>
+  <!-- 1. 詠唱メイン画面（1画面完結） -->
+  <div id="chantScreen" class="screen-panel">
+    <div class="status-card">
+      <div class="lv-row">
+        <span class="lv-badge" id="levelDisplay">Lv.1</span>
+        <div class="exp-bar-wrap"><div class="exp-bar-fill" id="expBarFill"></div></div>
+        <span class="exp-text" id="expText">0 / 100</span>
+      </div>
+      <div class="mode-row">
+        <button class="pill-btn active-magic" id="modeMagicBtn">🪄 魔法モード</button>
+        <button class="pill-btn locked" id="modeSwordBtn">🔒 魔剣 (Lv.10)</button>
+        <button class="pill-btn" id="bgmSwitchBtn">🎵 曲: 重厚</button>
+        <button class="pill-btn" id="bgmToggleBtn">🔊 ON</button>
+      </div>
+    </div>
+
+    <div class="target-banner" id="currentTargetBanner">
+      現在のターゲット：🎯 トレーニング（空中演習）
+    </div>
+
+    <div class="chant-box">
+      <input type="text" id="spellInput" placeholder="呪文・奥義名を入力または音声詠唱">
+      <div class="chant-actions">
+        <button class="act-btn btn-voice" id="voiceBtn">🎤 音声詠唱</button>
+        <button class="act-btn btn-cast" id="castBtn">🔥 詠唱発動！</button>
+      </div>
+      <!-- アドミン解放エリア -->
+      <div id="adminPanel" class="admin-panel" style="display:none;">
+        <button class="adm-btn adm-ex" id="adminExBtn">👑 EXワンタップ</button>
+        <button class="adm-btn adm-ult" id="adminUltBtn" style="display:none;">🌌 ADMIN奥義</button>
+        <button class="adm-btn adm-util" id="adminLvBtn" style="display:none;">⚡ 無限LvUP</button>
+        <button class="adm-btn adm-util" id="adminBossBtn" style="display:none;">👹 ボス再召喚</button>
+      </div>
+    </div>
+
+    <div class="nav-grid">
+      <button class="nav-btn btn-arena" id="openArenaBtn">🌌 空中バトル場へ</button>
+      <button class="nav-btn btn-boss" id="openBossBtn">👹 ボス戦 (全12体)</button>
+      <button class="nav-btn btn-vs" id="openVsBtn">⚔️ 1vs1対戦</button>
+      <button class="nav-btn btn-dex" id="openDexBtn">📖 無限図鑑 (<span id="dexTotalCount">0</span>)</button>
+    </div>
+
+    <div id="lastResultSummary" class="last-summary">
+      好きな言葉や必殺技を唱えてみよう！高ランク時はガラス砕け散りカットインが炸裂！
+    </div>
+  </div>
+
+  <!-- 2. フルスクリーン2D空中バトル（トレーニング）フィールド -->
+  <div id="arenaScreen" class="fullscreen-arena" style="display:none;">
+    <div class="arena-top-hud">
+      <button class="btn-back-chant" id="backToChantBtn">🔙 詠唱に戻る</button>
+      <div class="hud-chip" id="arenaComboHud">🔥 0 COMBO</div>
+      <div class="hud-chip" id="arenaWeaponHud">🪄 星詠みの結晶杖</div>
+    </div>
+    <canvas id="arenaCanvas"></canvas>
+    <div class="arena-bottom-hud" id="arenaMsgHud">待機中...</div>
+  </div>
+
+  <!-- 3. ボス戦選択モーダル -->
+  <div id="bossModal" class="modal-overlay" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>👹 ボス戦セレクト (全12体＋？？)</h3>
+        <button class="btn-close-modal" id="closeBossModal">✕</button>
+      </div>
+      <div class="boss-list" id="bossListContainer"></div>
+    </div>
+  </div>
+
+  <!-- 4. 無限図鑑モーダル -->
+  <div id="dexModal" class="modal-overlay" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>📖 無限詠唱アーカイブ</h3>
+        <div>
+          <button class="btn-reset-mini" id="resetBtn">全消去</button>
+          <button class="btn-close-modal" id="closeDexModal">✕</button>
         </div>
-        <div class="exp-text" id="expText">EXP: 0 / 100</div>
       </div>
-      <div class="mode-switch-group">
-        <button class="mode-btn active-magic" id="modeMagicBtn">🪄 魔法</button>
-        <button class="mode-btn locked" id="modeSwordBtn">🔒 魔剣</button>
-        <button class="mode-btn" id="battleToggleBtn" style="border-color:#ff007f; color:#ff85a1;">🎯 練習モード</button>
-      </div>
-    </div>
-
-    <div class="arena-wrapper">
-      <div class="hud-overlay">
-        <div class="hud-badge" id="weaponHud">🪄 装備：星詠みの結晶杖 (Rank D)</div>
-        <div class="hud-badge" id="comboHud" style="border-color:#ffd700; color:#ffd700;">🔥 0 COMBO</div>
-        <div class="hud-badge" id="typeHud">⚔️ 技タイプ：待機中</div>
-      </div>
-      <canvas id="arenaCanvas" width="800" height="360"></canvas>
-    </div>
-
-    <div class="input-area">
-      <input type="text" id="spellInput" placeholder="呪文や技名を入力または音声詠唱">
-      <button class="act-btn btn-voice" id="voiceBtn">🎤 詠唱</button>
-      <button class="act-btn btn-cast" id="castBtn">🔥 発動！</button>
-      <button class="act-btn btn-sound" id="bgmToggleBtn">🔊 BGM</button>
-    </div>
-
-    <div id="result-box">
-      <div style="color: #aaa;">呪文を唱えてコンボを繋ごう！右上のボタンで「⚔️ 対戦モード」にも切り替えられます！</div>
-    </div>
-
-    <div class="dex-container">
-      <div class="dex-header">
-        <div class="dex-tabs">
-          <button class="dex-tab active" id="tabMagicDex">📖 魔法図鑑 (<span id="magicDexCount">0</span>/80)</button>
-          <button class="dex-tab" id="tabSwordDex">⚔️ 魔剣図鑑 (<span id="swordDexCount">0</span>/80)</button>
-        </div>
-        <button class="btn-reset" id="resetBtn">記録リセット</button>
+      <div class="dex-tabs">
+        <button class="dex-tab active" id="tabMagicDex">🪄 魔法アーカイブ</button>
+        <button class="dex-tab" id="tabSwordDex">⚔️ 魔剣アーカイブ</button>
       </div>
       <div class="dex-grid" id="dexGrid"></div>
     </div>
