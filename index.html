@@ -2,13 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="ARCANE & BLADE">
-<meta name="theme-color" content="#05050c">
-<title>ARCANE &amp; BLADE - INFINITY</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ARCANE &amp; BLADE</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -24,7 +19,7 @@
     <canvas id="titleBgCanvas" style="pointer-events:none;"></canvas>
     <div class="title-logo">ARCANE &amp; BLADE</div>
     <div class="title-sub">〜 INFINITY SKY BATTLE 〜</div>
-    <button type="button" class="btn-start" id="startBtn" style="position:relative; z-index:1000; cursor:pointer;" onclick="startGameForce()">▶ 魔法陣を起動して開始</button>
+    <a href="javascript:void(0)" class="btn-start" id="startBtn" ontouchstart="openMain()" onclick="openMain()" style="display:inline-block; text-decoration:none; z-index:1001;">▶ 魔法陣を起動して開始</a>
   </div>
 
   <div id="chantScreen" class="screen-panel">
@@ -110,9 +105,8 @@
   </div>
 
   <script>
-    function startGameForce() {
-      var ts = document.getElementById('titleScreen');
-      if (ts) ts.style.display = 'none';
+    function openMain() {
+      document.getElementById('titleScreen').style.display = 'none';
       if (typeof titleActive !== 'undefined') titleActive = false;
       if (typeof audio !== 'undefined' && audio.init) audio.init();
     }
