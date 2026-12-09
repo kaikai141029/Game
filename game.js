@@ -235,7 +235,8 @@ function triggerSpell(text) {
     glassCutin = { timer: 0, text: res.clean, rank: res.rank, color: res.attr.color, shards: Array.from({ length: 24 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, vx: (Math.random() - 0.5) * 22, vy: (Math.random() - 0.5) * 22 - 4, size: Math.random() * 45 + 20, rot: Math.random() * Math.PI })) };
   }
   spawnBattleEffects(res);
-}const arenaCanvas = document.getElementById('arenaCanvas'), ctx = arenaCanvas.getContext('2d');
+}
+const arenaCanvas = document.getElementById('arenaCanvas'), ctx = arenaCanvas.getContext('2d');
 let pPos = { x: 110, y: 250, dashX: 0, dashY: 0 }, ePos = { x: 500, y: 220, phase: 0 };
 let skyClouds = Array.from({ length: 28 }, () => ({ x: Math.random() * 1000, y: Math.random() * 600, len: Math.random() * 90 + 30, spd: Math.random() * 14 + 8, a: Math.random() * 0.35 + 0.1 }));
 let afterImages = [];
@@ -398,23 +399,6 @@ function executeImpact(res) {
   }
 }
 
-          setTimeout(() => {
-            audio.playTone(75, 'sawtooth', 1.2, 0.4, 25);
-            flashCol = '#ff0044'; flashAlpha = 0.95; shakeTime = 50;
-            glassCutin = { timer: 0, text: 'WARNING // 13体目 乱入', rank: 'OMEGA', color: '#ff0055', shards: Array.from({ length: 35 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, vx: (Math.random() - 0.5) * 26, vy: (Math.random() - 0.5) * 26 - 4, size: Math.random() * 45 + 20, rot: Math.random() * Math.PI })) };
-            selectBoss(BOSS_LIST[12], 12);
-          }, 1400);
-        } else {
-          document.getElementById('arenaMsgHud').textContent = `👑 神話達成！！裏ボス『虚無の騎士王・オメガ』完全撃破！！`;
-          setTimeout(() => { eHP = eMaxHP; }, 1500);
-        }
-      } else {
-        document.getElementById('arenaMsgHud').textContent = `🏆 1vs1勝利！ +${rw} EXP 獲得！`;
-        setTimeout(() => { eHP = eMaxHP; }, 800);
-      }
-    }
-  }
-}
 let lastTime = performance.now(), frames = 0;
 function renderArena(now) {
   requestAnimationFrame(renderArena);
@@ -432,7 +416,11 @@ function renderArena(now) {
   ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
 
   if (!clockFx || clockFx.phase !== 'stop') {
-    skyClouds.forEach(c => { c.x -= c.spd * timeScale; if (c.x + c.len < 0) { c.x = W + 50; c.y = Math.random() * H; } ctx.strokeStyle = `rgba(180, 225, 255, ${c.a})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(c.x + c.len, c.y); ctx.stroke(); });
+    skyClouds.forEach(c => {
+      c.x -= c.spd * timeScale;
+      if (c.x + c.len < 0) { c.x = W + 50; c.y = Math.random() * H; }
+      ctx.strokeStyle = `rgba(180, 225, 255, ${c.a})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(c.x + c.len, c.y); ctx.stroke();
+    });
     ePos.phase += 0.035 * timeScale;
     const targetEX = W - 120 + Math.cos(ePos.phase * 1.3) * 45, targetEY = H * 0.46 + Math.sin(ePos.phase * 1.8) * 85;
     const hitOffset = dummyHit > 0 ? Math.sin(dummyHit * 2.2) * 32 : 0;
@@ -456,6 +444,7 @@ function renderArena(now) {
       }
     }
   }
+
   const drawX = pPos.x + pPos.dashX, drawY = pPos.y + pPos.dashY;
   pPos.dashX *= 0.82; pPos.dashY *= 0.82;
 
@@ -573,6 +562,7 @@ function renderArena(now) {
     }
     if (ba.timer >= ba.maxT || ba.x < -50) bossAttacks.splice(i, 1);
   }
+
   if (activeCast) {
     activeCast.timer++;
     if (activeCast.phase === 'charge') {
@@ -659,6 +649,7 @@ function renderArena(now) {
   if (flashAlpha > 0.01) { ctx.save(); ctx.fillStyle = flashCol; ctx.globalAlpha = flashAlpha; ctx.fillRect(0, 0, W, H); ctx.restore(); flashAlpha *= 0.88; }
 }
 requestAnimationFrame(renderArena);
+
 function selectBoss(b, idx = null) {
   battleType = 'boss';
   bossIndex = idx !== null ? idx : BOSS_LIST.findIndex(x => x.id === b.id);
@@ -670,6 +661,7 @@ function selectBoss(b, idx = null) {
   document.getElementById('currentTargetBanner').textContent = `${floorLabel} 👹 ${currentBoss.name} (HP: ${currentBoss.hp.toLocaleString()})`;
   document.getElementById('arenaMsgHud').textContent = `${floorLabel} ${currentBoss.name} 降臨！`;
 }
+
 function renderDex() {
   const grid = document.getElementById('dexGrid'); grid.innerHTML = '';
   const list = dexTab === 'magic' ? dexMagic : dexSword;
@@ -682,17 +674,13 @@ function renderDex() {
     grid.appendChild(card);
   });
 }
-
 document.getElementById('qRepeatBtn').addEventListener('click', () => { audio.init(); triggerSpell(lastCastWord); });
 document.getElementById('qBarrageBtn').addEventListener('click', () => {
   audio.init();
   const spells = ['紅蓮のメテオバースト', '雷霆のライトニング・レーザー', '氷結の絶対零度ブリザード', '星重力のブラックホール・アビス', '創世のホーリー・エクスプロージョン'];
   spells.forEach((sp, idx) => setTimeout(() => triggerSpell(sp), idx * 240));
 });
-document.getElementById('qModeBtn').addEventListener('click', () => {
-  if (player.level < 10 && !isAdminUnlocked) return alert('魔剣モードは Lv.10（またはAdmin解放）で使えます！');
-  mode = mode === 'magic' ? 'sword' : 'magic'; refreshUI();
-});
+document.getElementById('qModeBtn').addEventListener('click', () => { if (player.level < 10 && !isAdminUnlocked) return alert('魔剣モードは Lv.10（またはAdmin解放）で使えます！'); mode = mode === 'magic' ? 'sword' : 'magic'; refreshUI(); });
 document.getElementById('qAdm1').addEventListener('click', () => fireAdminArt('emperor'));
 document.getElementById('qAdm2').addEventListener('click', () => fireAdminArt('swordMagic'));
 document.getElementById('qAdm3').addEventListener('click', () => fireAdminArt('clock'));
