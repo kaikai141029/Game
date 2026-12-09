@@ -13,23 +13,20 @@
 </head>
 <body>
 
-  <!-- システム監視パッチ -->
-  <div class="system-patch-bar">
+  <div class="system-patch-bar" style="pointer-events:none;">
     <div class="patch-item"><span class="status-dot"></span><span id="sysStatus">SYSTEM: OK</span></div>
     <div class="patch-item" id="fpsMonitor">FPS: 60</div>
     <div class="patch-item" id="particleMonitor">粒子: 0</div>
     <div class="patch-item" id="audioMonitor">音響: 待機</div>
   </div>
 
-  <!-- タイトル画面 -->
-  <div id="titleScreen">
-    <canvas id="titleBgCanvas"></canvas>
+  <div id="titleScreen" style="z-index:999;">
+    <canvas id="titleBgCanvas" style="pointer-events:none;"></canvas>
     <div class="title-logo">ARCANE &amp; BLADE</div>
     <div class="title-sub">〜 INFINITY SKY BATTLE 〜</div>
-    <button class="btn-start" id="startBtn" onclick="document.getElementById('titleScreen').style.display='none'; if(typeof audio!=='undefined') audio.init();">▶ 魔法陣を起動して開始</button>
+    <button type="button" class="btn-start" id="startBtn" style="position:relative; z-index:1000; cursor:pointer;" onclick="startGameForce()">▶ 魔法陣を起動して開始</button>
   </div>
 
-  <!-- 1. 詠唱メイン画面 -->
   <div id="chantScreen" class="screen-panel">
     <div class="status-card">
       <div class="lv-row">
@@ -55,7 +52,6 @@
         <button class="act-btn btn-voice" id="voiceBtn">🎤 音声詠唱</button>
         <button class="act-btn btn-cast" id="castBtn">🔥 詠唱発動！</button>
       </div>
-      <!-- アドミン解放エリア -->
       <div id="adminPanel" class="admin-panel" style="display:none;">
         <button class="adm-btn adm-ex" id="adminExBtn">👑 EXワンタップ</button>
         <button class="adm-btn adm-ult" id="adminUltBtn" style="display:none;">🌌 ADMIN奥義</button>
@@ -76,7 +72,6 @@
     </div>
   </div>
 
-  <!-- 2. フルスクリーン2D空中バトルフィールド -->
   <div id="arenaScreen" class="fullscreen-arena" style="display:none;">
     <div class="arena-top-hud">
       <button class="btn-back-chant" id="backToChantBtn">🔙 詠唱に戻る</button>
@@ -87,7 +82,6 @@
     <div class="arena-bottom-hud" id="arenaMsgHud">待機中...</div>
   </div>
 
-  <!-- 3. ボス戦選択モーダル -->
   <div id="bossModal" class="modal-overlay" style="display:none;">
     <div class="modal-card">
       <div class="modal-head">
@@ -98,7 +92,6 @@
     </div>
   </div>
 
-  <!-- 4. 無限図鑑モーダル -->
   <div id="dexModal" class="modal-overlay" style="display:none;">
     <div class="modal-card">
       <div class="modal-head">
@@ -117,6 +110,12 @@
   </div>
 
   <script>
+    function startGameForce() {
+      var ts = document.getElementById('titleScreen');
+      if (ts) ts.style.display = 'none';
+      if (typeof titleActive !== 'undefined') titleActive = false;
+      if (typeof audio !== 'undefined' && audio.init) audio.init();
+    }
     window.addEventListener('error', function(e) {
       var el = document.getElementById('sysStatus');
       if (el) el.textContent = 'ERR(' + e.lineno + '行目): ' + e.message;
