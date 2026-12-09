@@ -235,7 +235,169 @@ function triggerSpell(text) {
     glassCutin = { timer: 0, text: res.clean, rank: res.rank, color: res.attr.color, shards: Array.from({ length: 24 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, vx: (Math.random() - 0.5) * 22, vy: (Math.random() - 0.5) * 22 - 4, size: Math.random() * 45 + 20, rot: Math.random() * Math.PI })) };
   }
   spawnBattleEffects(res);
+}const arenaCanvas = document.getElementById('arenaCanvas'), ctx = arenaCanvas.getContext('2d');
+let pPos = { x: 110, y: 250, dashX: 0, dashY: 0 }, ePos = { x: 500, y: 220, phase: 0 };
+let skyClouds = Array.from({ length: 28 }, () => ({ x: Math.random() * 1000, y: Math.random() * 600, len: Math.random() * 90 + 30, spd: Math.random() * 14 + 8, a: Math.random() * 0.35 + 0.1 }));
+let afterImages = [];
+
+arenaCanvas.addEventListener('pointermove', e => {
+  if (e.buttons === 1 || e.pointerType === 'touch') {
+    pPos.x = Math.max(50, Math.min(innerWidth * 0.45, e.clientX));
+    pPos.y = Math.max(90, Math.min(innerHeight - 115, e.clientY));
+  }
+});
+
+function spawnBattleEffects(res) {
+  const W = arenaCanvas.width || innerWidth, H = arenaCanvas.height || innerHeight;
+
+  if (res.adminType === 'emperor') {
+    darkGuns = { timer: 0, maxT: 280 };
+    for (let i = 0; i < 150; i++) {
+      setTimeout(() => {
+        if (document.getElementById('arenaScreen').style.display === 'none') return;
+        const randAttr = ATTRS[i % ATTRS.length], subRank = ['SS', 'SSS', 'EX'][i % 3];
+        const gunY = pPos.y + ((i % 2 === 0) ? -24 : 24);
+        if (i % 3 === 0) { audio.playTone(750 + (i % 15) * 65, 'sawtooth', 0.08, 0.16, 220); audio.playNoise(0.08, 0.18); }
+        beams.push({ x1: pPos.x + 35, y1: gunY, x2: ePos.x, y2: ePos.y + (Math.random() - 0.5) * 70, color: randAttr.color, width: 12, alpha: 0.95 });
+        beams.push({ x1: pPos.x + 35, y1: gunY, x2: ePos.x, y2: ePos.y + (Math.random() - 0.5) * 70, color: '#ffffff', width: 4, alpha: 0.95 });
+        if (i % 2 === 0) popups.push({ x: ePos.x + (Math.random() - 0.5) * 100, y: ePos.y - 30 + (Math.random() - 0.5) * 60, vy: -3.2, text: `${(666666666).toLocaleString()}`, sub: `[${subRank}]${randAttr.icon}`, big: false, subColor: randAttr.color, a: 0.95 });
+        shakeTime = 6;
+        if (i === 149) executeImpact(res);
+      }, i * 30);
+    }
+    return;
+  }
+
+  if (res.adminType === 'swordMagic') {
+    const swords = Array.from({ length: 30 }, (_, idx) => {
+      const ang = -Math.PI * 0.75 + (idx / 29) * (Math.PI * 0.85);
+      return { offX: Math.cos(ang) * 95, offY: Math.sin(ang) * 95, x: pPos.x, y: pPos.y, launched: false, hit: false };
+    });
+    swordMagicFx = { timer: 0, maxT: 140, swords };
+    swords.forEach((sw, i) => {
+      setTimeout(() => {
+        if (document.getElementById('arenaScreen').style.display === 'none') return;
+        sw.launched = true; audio.playTone(900 + i * 35, 'sine', 0.12, 0.16, 1800);
+        setTimeout(() => {
+          sw.hit = true; audio.playNoise(0.1, 0.18);
+          slashes.push({ x: ePos.x + (Math.random() - 0.5) * 90, y: ePos.y + (Math.random() - 0.5) * 90, angle: (Math.random() - 0.5) * Math.PI, length: 130, width: 10, color: i % 2 === 0 ? '#ffd700' : '#fff099', alpha: 1 });
+          popups.push({ x: ePos.x + (Math.random() - 0.5) * 100, y: ePos.y - 40 + (Math.random() - 0.5) * 60, vy: -2.8, text: `${(3333333333).toLocaleString()}`, sub: '⚔️LIGHT SWORD', big: false, subColor: '#ffd700', a: 0.95 });
+          shakeTime = 8;
+        }, 160);
+      }, 350 + i * 40);
+    });
+    setTimeout(() => {
+      if (document.getElementById('arenaScreen').style.display === 'none') return;
+      beams.push({ x1: pPos.x + 20, y1: pPos.y, x2: ePos.x, y2: ePos.y, color: '#4dd2ff', width: 70, alpha: 1 });
+      beams.push({ x1: pPos.x + 20, y1: pPos.y, x2: ePos.x, y2: ePos.y, color: '#ffffff', width: 28, alpha: 1 });
+      executeImpact(res);
+    }, 1550);
+    return;
+  }
+  if (res.adminType === 'clock') {
+    audio.playTone(95, 'sawtooth', 0.9, 0.35, 32);
+    document.getElementById('arenaMsgHud').textContent = '⏸️ 時よ止まれ……！';
+    const knives = Array.from({ length: 140 }, (_, i) => {
+      const ang = (i / 140) * Math.PI * 2 + (Math.random() - 0.5) * 0.1, dist = 65 + (i % 5) * 22 + Math.random() * 15;
+      return { x: ePos.x + Math.cos(ang) * dist, y: ePos.y + Math.sin(ang) * dist, ang: ang + Math.PI, visible: false, rush: false };
+    });
+    clockFx = { phase: 'stop', timer: 0, knives };
+    knives.forEach((k, idx) => { setTimeout(() => { k.visible = true; if (idx % 12 === 0) audio.playTone(1400 + (idx % 10) * 80, 'sine', 0.05, 0.14); }, 250 + idx * 8); });
+    setTimeout(() => {
+      if (document.getElementById('arenaScreen').style.display === 'none') return;
+      clockFx.phase = 'move';
+      document.getElementById('arenaMsgHud').textContent = '▶️ 「そして時は動き出す」！！';
+      glassCutin = { timer: 0, text: 'そして時は動き出す', rank: 'ADMIN', color: '#00ffcc', shards: Array.from({ length: 32 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, vx: (Math.random() - 0.5) * 26, vy: (Math.random() - 0.5) * 26 - 4, size: Math.random() * 45 + 20, rot: Math.random() * Math.PI })) };
+      knives.forEach(k => { k.rush = true; });
+      setTimeout(() => {
+        for (let h = 0; h < 20; h++) {
+          setTimeout(() => {
+            audio.playNoise(0.08, 0.25);
+            slashes.push({ x: ePos.x + (Math.random() - 0.5) * 110, y: ePos.y + (Math.random() - 0.5) * 110, angle: Math.random() * Math.PI * 2, length: 140, width: 8, color: h % 2 === 0 ? '#00ffcc' : '#ffffff', alpha: 1 });
+            popups.push({ x: ePos.x + (Math.random() - 0.5) * 120, y: ePos.y - 30 + (Math.random() - 0.5) * 80, vy: -3.0, text: `${(4999999999).toLocaleString()}!`, sub: '🗡️STAB!', big: false, subColor: '#00ffcc', a: 1 });
+          }, h * 25);
+        }
+        setTimeout(() => { clockFx = null; executeImpact(res); }, 520);
+      }, 150);
+    }, 1600);
+    return;
+  }
+
+  activeCast = { phase: 'charge', timer: 0, maxC: 18, px: pPos.x + 25, py: pPos.y - 10, res };
+  for (let i = 0; i < 3; i++) waves.push({ x: pPos.x + 25, y: pPos.y - 10, r: 90 + i * 35, sp: -4.8, lw: 6, col: i % 2 === 0 ? res.attr.color : '#ffffff', a: 1 });
 }
+
+function executeImpact(res) {
+  const W = arenaCanvas.width || innerWidth;
+  const isTop = ['EX', 'ADMIN'].includes(res.rank), isHigh = ['SS', 'SSS', 'EX', 'ADMIN'].includes(res.rank);
+  const st = res.skillType || 'orb';
+  flashCol = res.attr.color; flashAlpha = isTop ? 0.85 : 0.65;
+  shakeTime = isTop ? 45 : isHigh ? 30 : 18;
+  timeScale = isTop ? 0.08 : isHigh ? 0.14 : 0.3;
+
+  if (res.mode === 'sword') {
+    for (let i = 0; i < 16; i++) slashes.push({ x: ePos.x + (Math.random() - 0.5) * 120, y: ePos.y + (Math.random() - 0.5) * 120, angle: (Math.random() - 0.5) * Math.PI, length: isTop ? 240 : 170, width: isTop ? 22 : 14, color: i % 3 === 0 ? '#ffffff' : res.attr.color, alpha: 1 });
+  } else if (st === 'laser') {
+    beams.push({ x1: pPos.x + 25, y1: pPos.y - 10, x2: W, y2: ePos.y, color: res.attr.color, width: isTop ? 80 : 42, alpha: 1 });
+    beams.push({ x1: pPos.x + 25, y1: pPos.y - 10, x2: W, y2: ePos.y, color: '#ffffff', width: isTop ? 32 : 16, alpha: 1 });
+  } else if (st === 'meteor') {
+    for (let m = 0; m < 6; m++) {
+      beams.push({ x1: ePos.x - 180 + m * 45, y1: -60 - m * 40, x2: ePos.x + (Math.random() - 0.5) * 60, y2: ePos.y, color: res.attr.color, width: 28, alpha: 1 });
+      particles.push({ x: ePos.x, y: ePos.y, vx: (Math.random() - 0.5) * 10, vy: -8, size: 22, col: '#ff8800', a: 1, emoji: '☄️' });
+    }
+  } else if (st === 'barrage') {
+    for (let b = 0; b < 20; b++) beams.push({ x1: pPos.x + 20, y1: pPos.y - 140 + b * 14, x2: ePos.x + (Math.random() - 0.5) * 50, y2: ePos.y + (Math.random() - 0.5) * 50, color: b % 2 === 0 ? res.attr.color : '#ffffff', width: 10, alpha: 1 });
+  } else if (st === 'blackhole') {
+    waves.push({ x: ePos.x, y: ePos.y, r: 140, sp: -6, lw: 16, col: '#000000', a: 1 });
+    waves.push({ x: ePos.x, y: ePos.y, r: 150, sp: -6, lw: 6, col: res.attr.color, a: 1 });
+    for (let k = 0; k < 40; k++) { const a = Math.random() * Math.PI * 2; particles.push({ x: ePos.x + Math.cos(a) * 160, y: ePos.y + Math.sin(a) * 160, vx: -Math.cos(a) * 9, vy: -Math.sin(a) * 9, size: 5, col: res.attr.color, a: 1 }); }
+  } else if (st === 'explosion') {
+    for (let e = 0; e < 6; e++) waves.push({ x: ePos.x + (Math.random() - 0.5) * 80, y: ePos.y + (Math.random() - 0.5) * 80, r: 15, sp: 18 + e * 5, lw: 14, col: e % 2 === 0 ? '#ff5500' : '#ffd700', a: 1 });
+  } else if (st === 'tornado') {
+    for (let t = -4; t <= 4; t++) waves.push({ x: ePos.x + Math.sin(t) * 20, y: ePos.y + t * 22, r: 25 + Math.abs(t) * 10, sp: 10, lw: 6, col: res.attr.color, a: 1 });
+  } else {
+    beams.push({ x1: pPos.x + 25, y1: pPos.y - 10, x2: ePos.x, y2: ePos.y, color: res.attr.color, width: isTop ? 60 : 30, alpha: 1 });
+    beams.push({ x1: pPos.x + 25, y1: pPos.y - 10, x2: ePos.x, y2: ePos.y, color: '#ffffff', width: isTop ? 22 : 10, alpha: 1 });
+  }
+
+  for (let i = 0; i < 3; i++) waves.push({ x: ePos.x, y: ePos.y, r: 10, sp: 16 + i * 7, lw: 10 - i * 2, col: i === 1 ? '#ffffff' : res.attr.color, a: 1 });
+  for (let i = 0; i < 110; i++) {
+    const ang = Math.random() * Math.PI * 2, spd = Math.random() * 18 + 3;
+    particles.push({ x: ePos.x, y: ePos.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, size: Math.random() * 8 + 2, col: i % 3 === 0 ? '#ffffff' : res.attr.color, a: 1, emoji: i < 12 ? res.attr.icon : null });
+  }
+  popups.push({ x: ePos.x, y: ePos.y - 50, vy: -2.0, text: `${res.dmg.toLocaleString()}!!`, sub: `[${res.rank}] ${res.attr.name}`, big: true, subColor: res.attr.color, a: 1 });
+
+  if (battleType !== 'train') {
+    eHP = Math.max(0, eHP - res.dmg);
+    if (eHP <= 0) {
+      bossAttacks = [];
+      const rw = battleType === 'boss' && currentBoss ? Math.floor(currentBoss.hp * 0.0001) : 500;
+      addExp(rw);
+      if (battleType === 'boss') {
+        if (bossIndex < 11) {
+          pHP = Math.min(pMaxHP, pHP + Math.floor(pMaxHP * 0.25));
+          document.getElementById('arenaMsgHud').textContent = `🏆 第${bossIndex + 1}層突破！ +${rw} EXP！次のボスが出現…！`;
+          setTimeout(() => selectBoss(BOSS_LIST[bossIndex + 1], bossIndex + 1), 900);
+        } else if (bossIndex === 11) {
+          document.getElementById('arenaMsgHud').textContent = `🎊 全12層完全制覇！おめでとう……！？`;
+          setTimeout(() => {
+            audio.playTone(75, 'sawtooth', 1.2, 0.4, 25);
+            flashCol = '#ff0044'; flashAlpha = 0.95; shakeTime = 50;
+            glassCutin = { timer: 0, text: 'WARNING // 13体目 乱入', rank: 'OMEGA', color: '#ff0055', shards: Array.from({ length: 35 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, vx: (Math.random() - 0.5) * 26, vy: (Math.random() - 0.5) * 26 - 4, size: Math.random() * 45 + 20, rot: Math.random() * Math.PI })) };
+            selectBoss(BOSS_LIST[12], 12);
+          }, 1400);
+        } else {
+          document.getElementById('arenaMsgHud').textContent = `👑 神話達成！！裏ボス『虚無の騎士王・オメガ』完全撃破！！`;
+          setTimeout(() => { eHP = eMaxHP; }, 1500);
+        }
+      } else {
+        document.getElementById('arenaMsgHud').textContent = `🏆 1vs1勝利！ +${rw} EXP 獲得！`;
+        setTimeout(() => { eHP = eMaxHP; }, 800);
+      }
+    }
+  }
+}
+
           setTimeout(() => {
             audio.playTone(75, 'sawtooth', 1.2, 0.4, 25);
             flashCol = '#ff0044'; flashAlpha = 0.95; shakeTime = 50;
