@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ARCANE & BLADE">
+<meta name="theme-color" content="#07070f">
+<title>ARCANE &amp; BLADE - 魔法＆魔剣詠唱トレーニング</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- 動作監視パッチ -->
+  <div class="system-patch-bar">
+    <div class="patch-item">
+      <span class="status-dot" id="sysDot"></span>
+      <span id="sysStatus">SYSTEM: OK</span>
+    </div>
+    <div class="patch-item" id="fpsMonitor">FPS: 60</div>
+    <div class="patch-item" id="particleMonitor">粒子: 0</div>
+    <div class="patch-item" id="audioMonitor">音響: 待機中</div>
+    <div class="patch-item">
+      <button class="btn-dev-lv" id="devLvUpBtn">⚡ Lv.10即解放</button>
+    </div>
+  </div>
+
+  <!-- タイトル画面 -->
+  <div id="titleScreen">
+    <canvas id="titleBgCanvas"></canvas>
+    <div class="title-logo">ARCANE &amp; BLADE</div>
+    <div class="title-sub">〜 詠唱・レベル進化・魔法＆魔剣トレーニング場 〜</div>
+    <button class="btn-start" id="startBtn">▶ 魔法陣を起動して開始</button>
+  </div>
+
+  <!-- メイン画面 -->
+  <div class="game-container">
+    <div class="player-status-bar">
+      <div class="lv-box">
+        <div class="lv-badge" id="levelDisplay">Lv.1</div>
+        <div class="exp-bar-wrap">
+          <div class="exp-bar-fill" id="expBarFill"></div>
+        </div>
+        <div class="exp-text" id="expText">EXP: 0 / 100</div>
+      </div>
+      <div class="mode-switch-group">
+        <button class="mode-btn active-magic" id="modeMagicBtn">🪄 魔法 (杖)</button>
+        <button class="mode-btn locked" id="modeSwordBtn">🔒 魔剣 (Lv.10)</button>
+      </div>
+    </div>
+
+    <div class="arena-wrapper">
+      <div class="hud-overlay">
+        <div class="hud-badge" id="weaponHud">🪄 装備：星詠みの結晶杖 (Rank D)</div>
+        <div class="hud-badge" id="typeHud">⚔️ 技タイプ：待機中</div>
+      </div>
+      <canvas id="arenaCanvas" width="800" height="360"></canvas>
+    </div>
+
+    <div class="input-area">
+      <input type="text" id="spellInput" placeholder="呪文を入力または音声詠唱">
+      <button class="act-btn btn-voice" id="voiceBtn">🎤 詠唱</button>
+      <button class="act-btn btn-cast" id="castBtn">🔥 発動！</button>
+      <button class="act-btn btn-sound" id="bgmToggleBtn">🔊 BGM: ON</button>
+    </div>
+
+    <div id="result-box">
+      <div style="color: #aaa;">呪文を唱えてレベルアップしよう！Lv.10で「魔剣詠唱」が解放されます！</div>
+    </div>
+
+    <div class="dex-container">
+      <div class="dex-header">
+        <div class="dex-tabs">
+          <button class="dex-tab active" id="tabMagicDex">📖 魔法図鑑 (<span id="magicDexCount">0</span>/80)</button>
+          <button class="dex-tab" id="tabSwordDex">⚔️ 魔剣図鑑 (<span id="swordDexCount">0</span>/80)</button>
+        </div>
+        <button class="btn-reset" id="resetBtn">記録リセット</button>
+      </div>
+      <div class="dex-grid" id="dexGrid"></div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
