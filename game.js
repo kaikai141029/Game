@@ -305,8 +305,10 @@ function spawnBattleEffects(res) {
     clockFx = { phase: 'stop', timer: 0, knives };
     knives.forEach((k, idx) => { setTimeout(() => { k.visible = true; if (idx % 12 === 0) audio.playTone(1400 + (idx % 10) * 80, 'sine', 0.05, 0.14); }, 250 + idx * 8); });
     setTimeout(() => {
-      if (document.getElementById('arenaScreen').style.display === 'none') return;
-      clockFx.phase = 'move';
+      if (!clockFx || document.getElementById('arenaScreen').style.display === 'none') return;
+　　　　clockFx.phase = 'move';
+
+     
       document.getElementById('arenaMsgHud').textContent = '▶️ 「そして時は動き出す」！！';
       glassCutin = { timer: 0, text: 'そして時は動き出す', rank: 'ADMIN', color: '#00ffcc', shards: Array.from({ length: 32 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, vx: (Math.random() - 0.5) * 26, vy: (Math.random() - 0.5) * 26 - 4, size: Math.random() * 45 + 20, rot: Math.random() * Math.PI })) };
       knives.forEach(k => { k.rush = true; });
