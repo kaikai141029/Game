@@ -5,6 +5,8 @@ let mode = 'magic', dexTab = 'magic', combo = 0, titleActive = true;
 let battleType = 'train', currentBoss = null, pHP = 1000, pMaxHP = 1000, eHP = 1000, eMaxHP = 1000;
 let particles = [], beams = [], slashes = [], waves = [], popups = [];
 let flashAlpha = 0, flashCol = '#ffffff', shakeTime = 0, glassCutin = null;
+let activeCast = null, timeScale = 1, dummyHit = 0;
+let darkGuns = null, swordMagicFx = null, clockFx = null, adminUltIndex = 0;
 
 const ATTRS = [
   { id: 'fire', name: '紅蓮', icon: '🔥', color: '#ff4d4d', words: ['炎', '火', '紅蓮', 'バーン', 'フレア', 'メテオ', '業火', '太陽'] },
@@ -16,19 +18,19 @@ const ATTRS = [
 ];
 
 const BOSS_LIST = [
-  { id: 1, name: 'スライムキング', hp: 500, desc: '草原の王。基本の詠唱で倒そう。', color: '#4dff88' },
-  { id: 2, name: 'フレイムゴーレム', hp: 1200, desc: '灼熱の巨兵。高い火力が必要だ。', color: '#ff4d4d' },
-  { id: 3, name: 'ストームワイバーン', hp: 2500, desc: '天空を駆ける飛竜。コンボを繋げ！', color: '#66ffcc' },
-  { id: 4, name: 'アビスナイト', hp: 4500, desc: '漆黒の重騎士。魔剣モードも有効。', color: '#b366ff' },
-  { id: 5, name: 'フロストクイーン', hp: 7500, desc: '絶対零度の氷姫。長い詠唱で砕け。', color: '#4dd2ff' },
-  { id: 6, name: 'サンダーフェニックス', hp: 12000, desc: '不死の雷鳥。高ランク奥義を叩き込め。', color: '#ffd700' },
-  { id: 7, name: 'エルダードラゴン', hp: 20000, desc: '古の竜王。圧倒的魔力でねじ伏せろ。', color: '#ff884d' },
-  { id: 8, name: 'セラフィム・ゼロ', hp: 35000, desc: '機械仕掛けの熾天使。限界を超えろ。', color: '#fff099' },
-  { id: 9, name: 'カオスビースト', hp: 55000, desc: '混沌の魔獣。UR以上の詠唱が鍵となる。', color: '#ff3399' },
-  { id: 10, name: 'クロノスロード', hp: 85000, desc: '時空の支配者。最強の言葉を選べ。', color: '#99ccff' },
-  { id: 11, name: '星喰らいのウロボロス', hp: 130000, desc: '星々を呑む大蛇。神話級の奥義が必要。', color: '#cc66ff' },
-  { id: 12, name: '創世神アルカディア', hp: 250000, desc: '全てを司る究極の神。真の力を示せ。', color: '#ffffff' },
-  { id: 13, name: '【裏】虚無の観測者', hp: 999999, desc: '理の外に存在する隠されし絶望。', color: '#ff0055', secret: true }
+  { id: 1, name: 'スライムキング', hp: 90000000, desc: '草原の王（HP 9,000万）。SSランク数発で吹っ飛ぶ入門ボス。', color: '#4dff88' },
+  { id: 2, name: 'フレイムゴーレム', hp: 110000000, desc: '灼熱の巨兵（HP 1億1,000万）。業火の鎧を貫け。', color: '#ff4d4d' },
+  { id: 3, name: 'ストームワイバーン', hp: 130000000, desc: '天空の飛竜（HP 1億3,000万）。コンボを繋いで叩き落とせ！', color: '#66ffcc' },
+  { id: 4, name: 'アビスナイト', hp: 150000000, desc: '漆黒の重騎士（HP 1億5,000万）。魔剣の斬撃も有効だ。', color: '#b366ff' },
+  { id: 5, name: 'フロストクイーン', hp: 170000000, desc: '絶対零度の氷姫（HP 1億7,000万）。長い詠唱で氷壁を砕け。', color: '#4dd2ff' },
+  { id: 6, name: 'サンダーフェニックス', hp: 190000000, desc: '不死の雷鳥（HP 1億9,000万）。魔剣モード解放目前の試練。', color: '#ffd700' },
+  { id: 7, name: 'エルダードラゴン', hp: 210000000, desc: '古の竜王（HP 2億1,000万）。2億の壁を打ち破れ。', color: '#ff884d' },
+  { id: 8, name: 'セラフィム・ゼロ', hp: 230000000, desc: '機械仕掛けの熾天使（HP 2億3,000万）。SS連打で押し切れ。', color: '#fff099' },
+  { id: 9, name: 'カオスビースト', hp: 250000000, desc: '混沌の魔獣（HP 2億5,000万）。SSS以上の奥義が鍵となる。', color: '#ff3399' },
+  { id: 10, name: 'クロノスロード', hp: 270000000, desc: '時空の支配者（HP 2億7,000万）。最強の言葉を選べ。', color: '#99ccff' },
+  { id: 11, name: '星喰らいのウロボロス', hp: 290000000, desc: '星々を呑む大蛇（HP 2億9,000万）。神話級の奥義が必要。', color: '#cc66ff' },
+  { id: 12, name: '創世神アルカディア', hp: 310000000, desc: '全てを司る究極の神（HP 3億1,000万）。12体の頂点。', color: '#ffffff' },
+  { id: 13, name: '【裏】虚無の観測者・オメガ', hp: 20000000000, desc: 'SSランク650発分の絶望HP（200億）。EX奥義とコンボを極めし者のみが討てる裏ボス。', color: '#ff0055', shadow: true }
 ];
 const audio = {
   ctx: null, bgmEnabled: true, bgmType: 0, bgmNames: ['重厚', '疾走', '神秘'], timer: null, step: 0,
@@ -36,26 +38,47 @@ const audio = {
     if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); }
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
     const mon = document.getElementById('audioMonitor');
-    if (mon) mon.textContent = this.bgmEnabled ? '音響: 再生中' : '音響: ミュート';
-    if (!this.timer) this.timer = setInterval(() => this.tickBGM(), 260);
+    if (mon) mon.textContent = this.bgmEnabled ? '音響: 稼働中' : '音響: ミュート';
+    if (!this.timer) this.timer = setInterval(() => this.tickBGM(), 220);
   },
   tickBGM() {
     if (!this.bgmEnabled || !this.ctx || this.ctx.state !== 'running') return;
     const scales = [[110,130.8,146.8,164.8,196,164.8,146.8,130.8],[220,261.6,329.6,392,440,392,329.6,261.6],[164.8,196,246.9,293.7,329.6,293.7,246.9,196]];
-    this.playTone(scales[this.bgmType][this.step++ % 8], 'triangle', 0.18, 0.03);
+    this.playTone(scales[this.bgmType][this.step++ % 8], 'triangle', 0.2, 0.05);
   },
-  playTone(freq, type, dur, vol = 0.12) {
+  playTone(freq, type, dur, vol = 0.2, slideTo = null) {
     if (!this.bgmEnabled || !this.ctx) return;
-    const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-    osc.type = type; osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-    gain.gain.setValueAtTime(vol, this.ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
-    osc.connect(gain); gain.connect(this.ctx.destination); osc.start(); osc.stop(this.ctx.currentTime + dur);
+    const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+    gain.gain.setValueAtTime(vol, now); gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain); gain.connect(this.ctx.destination); osc.start(now); osc.stop(now + dur);
+  },
+  playNoise(dur, vol = 0.35) {
+    if (!this.bgmEnabled || !this.ctx) return;
+    const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * dur, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const src = this.ctx.createBufferSource(), gain = this.ctx.createGain();
+    src.buffer = buf; gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+    src.connect(gain); gain.connect(this.ctx.destination); src.start();
   },
   playCast(rank) {
     this.init();
-    const base = rank === 'LR' ? 880 : rank === 'UR' ? 660 : rank === 'SSR' ? 520 : 380;
-    this.playTone(base, 'sawtooth', 0.35, 0.15);
-    setTimeout(() => this.playTone(base * 1.5, 'sine', 0.45, 0.15), 80);
+    const isTop = ['EX', 'ADMIN'].includes(rank);
+    const base = isTop ? 980 : rank === 'SSS' ? 740 : rank === 'SS' ? 560 : 400;
+    this.playTone(140, 'sawtooth', 0.32, 0.25, base * 2.2);
+    this.playTone(90, 'square', 0.32, 0.2, base);
+    setTimeout(() => {
+      this.playNoise(0.65, isTop ? 0.5 : 0.35);
+      this.playTone(110, 'sawtooth', 0.55, 0.32, 28);
+      this.playTone(base * 1.5, 'square', 0.4, 0.22, 80);
+      if (['SS', 'SSS', 'EX', 'ADMIN'].includes(rank)) {
+        this.playTone(2200, 'sine', 0.35, 0.25, 3800);
+        setTimeout(() => this.playNoise(0.35, 0.3), 50);
+      }
+    }, 220);
   }
 };
 
@@ -98,53 +121,163 @@ function evaluateSpell(rawText, currentMode) {
   if (!clean) return null;
   if (clean.toLowerCase() === 'admin') {
     ['adminPanel', 'adminUltBtn', 'adminLvBtn', 'adminBossBtn'].forEach(id => document.getElementById(id).style.display = id === 'adminPanel' ? 'flex' : 'inline-block');
+    return { clean: 'SYSTEM OVERRIDE // ADMIN', attr: ATTRS[4], rank: 'ADMIN', dmg: 99999999999, mode: currentMode, isAdmin: true };
   }
   let attr = ATTRS[clean.length % ATTRS.length];
   for (const a of ATTRS) { if (a.words.some(w => clean.includes(w))) { attr = a; break; } }
-  let score = clean.length * 12 + Math.floor(Math.random() * 30);
-  if (/究極|創世|神|終焉/.test(clean)) score += 120;
-  if (/奥義|絶|王|無限/.test(clean)) score += 60;
-  const rank = score >= 220 ? 'LR' : score >= 160 ? 'UR' : score >= 110 ? 'SSR' : score >= 70 ? 'SR' : score >= 40 ? 'R' : 'N';
-  const mult = { N: 1, R: 1.5, SR: 2.5, SSR: 4, UR: 7, LR: 12 }[rank];
-  const dmg = Math.floor((80 + player.level * 25 + clean.length * 15) * mult * (1 + combo * 0.1));
+  let score = clean.length * 14 + Math.floor(Math.random() * 25);
+  if (/究極|創世|神|終焉/.test(clean)) score += 130;
+  if (/奥義|絶|王|無限/.test(clean)) score += 65;
+
+  let rank = 'D';
+  if (score >= 260) rank = 'EX';
+  else if (score >= 210) rank = 'SSS';
+  else if (score >= 165) rank = 'SS';
+  else if (score >= 125) rank = 'S';
+  else if (score >= 90) rank = 'A';
+  else if (score >= 60) rank = 'B';
+  else if (score >= 35) rank = 'C';
+
+  const mult = { D: 0.3, C: 0.6, B: 1.0, A: 1.8, S: 3.0, SS: 5.0, SSS: 9.0, EX: 18.0 }[rank];
+  const dmg = Math.floor((3500000 + player.level * 600000 + clean.length * 350000) * mult * (1 + combo * 0.15));
   return { clean, attr, rank, dmg, mode: currentMode };
 }
 
 function triggerSpell(text) {
   const res = evaluateSpell(text, mode);
   if (!res) return;
-  audio.playCast(res.rank); combo++;
+  audio.playCast(res.isAdmin ? 'ADMIN' : res.rank); combo++;
+  if (res.isAdmin) {
+    document.getElementById('lastResultSummary').innerHTML = `<div style="color:#00ffcc;font-weight:bold;">💻 [ADMIN MODE UNLOCKED] 管理者パネル解放！</div><div>下の特殊ボタンからEX奥義・ADMIN奥義（3種）・無限LvUP・ボス召喚が可能です。</div>`;
+    return;
+  }
   const list = res.mode === 'magic' ? dexMagic : dexSword;
   let isNew = false;
   if (!list.some(i => i.name === res.clean)) { list.push({ name: res.clean, rank: res.rank, attr: res.attr.id }); isNew = true; }
-  const gainExp = Math.floor(25 + res.dmg * 0.05);
+  const gainExp = Math.floor(30 + Math.sqrt(res.dmg) * 0.15);
   addExp(gainExp);
-  document.getElementById('lastResultSummary').innerHTML = `<div style="color:${res.attr.color};font-weight:bold;">${res.attr.icon} [${res.rank}] 「${res.clean}」 ${isNew ? '🆕' : ''}</div><div>威力: <strong>${res.dmg.toLocaleString()}</strong> ダメージ（+${gainExp} EXP / ${combo} COMBO）</div>`;
+
+  const sum = document.getElementById('lastResultSummary');
+  sum.innerHTML = `<div id="resHead" style="color:${res.attr.color};font-weight:bold;"></div><div>威力: <strong>${res.dmg.toLocaleString()}</strong> ダメージ（+${gainExp} EXP / ${combo} COMBO）</div>`;
+  document.getElementById('resHead').textContent = `${res.attr.icon} [${res.rank}] 「${res.clean}」 ${isNew ? '🆕' : ''}`;
+
   document.getElementById('arenaScreen').style.display = 'flex';
   document.getElementById('arenaComboHud').textContent = `🔥 ${combo} COMBO`;
-  document.getElementById('arenaMsgHud').textContent = `${res.attr.icon} ${res.clean} 発動！ ${res.dmg.toLocaleString()} DMG!`;
-  if (['SSR', 'UR', 'LR'].includes(res.rank)) {
-    glassCutin = { timer: 0, text: res.clean, rank: res.rank, color: res.attr.color, shards: Array.from({ length: 16 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, vx: (Math.random() - 0.5) * 18, vy: (Math.random() - 0.5) * 18 - 4, size: Math.random() * 40 + 20, rot: Math.random() * Math.PI })) };
+  document.getElementById('arenaMsgHud').textContent = `${res.attr.icon} [${res.rank}] ${res.clean} 発動！ ${res.dmg.toLocaleString()} DMG!`;
+  if (['SS', 'SSS', 'EX', 'ADMIN'].includes(res.rank)) {
+    glassCutin = { timer: 0, text: res.clean, rank: res.rank, color: res.attr.color, shards: Array.from({ length: 24 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, vx: (Math.random() - 0.5) * 22, vy: (Math.random() - 0.5) * 22 - 4, size: Math.random() * 45 + 20, rot: Math.random() * Math.PI })) };
   }
   spawnBattleEffects(res);
 }
-
 const arenaCanvas = document.getElementById('arenaCanvas'), ctx = arenaCanvas.getContext('2d');
 function spawnBattleEffects(res) {
-  const W = arenaCanvas.width || innerWidth, H = arenaCanvas.height || innerHeight, px = 110, py = H * 0.55, ex = W - 110, ey = H * 0.45;
-  flashCol = res.attr.color; flashAlpha = 0.45; shakeTime = res.rank === 'LR' ? 25 : 12;
-  if (res.mode === 'magic') beams.push({ x1: px + 20, y1: py - 10, x2: ex, y2: ey, color: res.attr.color, width: res.rank === 'LR' ? 32 : 16, alpha: 1 });
-  else for (let i = 0; i < 4; i++) slashes.push({ x: ex + (Math.random() - 0.5) * 60, y: ey + (Math.random() - 0.5) * 60, angle: (Math.random() - 0.5) * 2.5, length: 140, width: 14, color: res.attr.color, alpha: 1 });
-  waves.push({ x: ex, y: ey, r: 10, sp: 12, lw: 6, col: res.attr.color, a: 1 });
-  for (let i = 0; i < 40; i++) {
-    const ang = Math.random() * Math.PI * 2, spd = Math.random() * 9 + 2;
-    particles.push({ x: ex, y: ey, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, size: Math.random() * 5 + 2, col: i % 2 === 0 ? res.attr.color : '#fff', a: 1, emoji: i < 5 ? res.attr.icon : null });
+  const W = arenaCanvas.width || innerWidth, H = arenaCanvas.height || innerHeight;
+
+  if (res.adminType === 'emperor') {
+    darkGuns = { timer: 0, maxT: 280, px: 125, py: H * 0.54 };
+    for (let i = 0; i < 150; i++) {
+      setTimeout(() => {
+        if (document.getElementById('arenaScreen').style.display === 'none') return;
+        const randAttr = ATTRS[i % ATTRS.length], subRank = ['SS', 'SSS', 'EX'][i % 3];
+        const gunY = (i % 2 === 0) ? H * 0.48 : H * 0.60;
+        if (i % 3 === 0) { audio.playTone(750 + (i % 15) * 65, 'sawtooth', 0.08, 0.16, 220); audio.playNoise(0.08, 0.18); }
+        const targetY = H * 0.56 + (Math.random() - 0.5) * 90;
+        beams.push({ x1: 150, y1: gunY, x2: W - 110, y2: targetY, color: randAttr.color, width: 12, alpha: 0.95 });
+        beams.push({ x1: 150, y1: gunY, x2: W - 110, y2: targetY, color: '#ffffff', width: 4, alpha: 0.95 });
+        waves.push({ x: 150, y: gunY, r: 3, sp: 6, lw: 2, col: randAttr.color, a: 0.9 });
+        if (i % 2 === 0) popups.push({ x: W - 110 + (Math.random() - 0.5) * 110, y: H * 0.48 + (Math.random() - 0.5) * 80, vy: -3.2, text: `${(666666666).toLocaleString()}`, sub: `[${subRank}]${randAttr.icon}`, big: false, subColor: randAttr.color, a: 0.95 });
+        shakeTime = 6;
+        if (i === 149) executeImpact(res);
+      }, i * 30);
+    }
+    return;
   }
-  popups.push({ x: ex, y: ey - 40, vy: -1.5, text: `${res.dmg.toLocaleString()}!`, sub: `[${res.rank}] ${res.attr.name}`, big: ['SSR', 'UR', 'LR'].includes(res.rank), subColor: res.attr.color, a: 1 });
+
+  if (res.adminType === 'swordMagic') {
+    const swords = Array.from({ length: 30 }, (_, idx) => {
+      const ang = -Math.PI * 0.75 + (idx / 29) * (Math.PI * 0.85);
+      return { x: 130 + Math.cos(ang) * 95, y: H * 0.42 + Math.sin(ang) * 95, launched: false, hit: false };
+    });
+    swordMagicFx = { timer: 0, maxT: 140, cx: 130, cy: H * 0.48, swords };
+    swords.forEach((sw, i) => {
+      setTimeout(() => {
+        if (document.getElementById('arenaScreen').style.display === 'none') return;
+        sw.launched = true; audio.playTone(900 + i * 35, 'sine', 0.12, 0.16, 1800);
+        setTimeout(() => {
+          sw.hit = true; audio.playNoise(0.1, 0.18);
+          slashes.push({ x: W - 110 + (Math.random() - 0.5) * 90, y: H * 0.56 + (Math.random() - 0.5) * 90, angle: (Math.random() - 0.5) * Math.PI, length: 130, width: 10, color: i % 2 === 0 ? '#ffd700' : '#fff099', alpha: 1 });
+          popups.push({ x: W - 110 + (Math.random() - 0.5) * 100, y: H * 0.45 + (Math.random() - 0.5) * 70, vy: -2.8, text: `${(3333333333).toLocaleString()}`, sub: '⚔️LIGHT SWORD', big: false, subColor: '#ffd700', a: 0.95 });
+          shakeTime = 8;
+        }, 160);
+      }, 350 + i * 40);
+    });
+    setTimeout(() => {
+      if (document.getElementById('arenaScreen').style.display === 'none') return;
+      beams.push({ x1: 130, y1: H * 0.48, x2: W - 110, y2: H * 0.56, color: '#4dd2ff', width: 70, alpha: 1 });
+      beams.push({ x1: 130, y1: H * 0.48, x2: W - 110, y2: H * 0.56, color: '#ffffff', width: 28, alpha: 1 });
+      executeImpact(res);
+    }, 1550);
+    return;
+  }
+
+  if (res.adminType === 'clock') {
+    audio.playTone(95, 'sawtooth', 0.9, 0.35, 32);
+    document.getElementById('arenaMsgHud').textContent = '⏸️ 時よ止まれ……！';
+    const ex = W - 110, ey = H * 0.56;
+    const knives = Array.from({ length: 140 }, (_, i) => {
+      const ang = (i / 140) * Math.PI * 2 + (Math.random() - 0.5) * 0.1, dist = 65 + (i % 5) * 22 + Math.random() * 15;
+      return { x: ex + Math.cos(ang) * dist, y: ey + Math.sin(ang) * dist, ang: ang + Math.PI, visible: false, rush: false };
+    });
+    clockFx = { phase: 'stop', timer: 0, ex, ey, knives };
+    knives.forEach((k, idx) => { setTimeout(() => { k.visible = true; if (idx % 12 === 0) audio.playTone(1400 + (idx % 10) * 80, 'sine', 0.05, 0.14); }, 250 + idx * 8); });
+    setTimeout(() => {
+      if (document.getElementById('arenaScreen').style.display === 'none') return;
+      clockFx.phase = 'move';
+      document.getElementById('arenaMsgHud').textContent = '▶️ 「そして時は動き出す」！！';
+      glassCutin = { timer: 0, text: 'そして時は動き出す', rank: 'ADMIN', color: '#00ffcc', shards: Array.from({ length: 32 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, vx: (Math.random() - 0.5) * 26, vy: (Math.random() - 0.5) * 26 - 4, size: Math.random() * 45 + 20, rot: Math.random() * Math.PI })) };
+      knives.forEach(k => { k.rush = true; });
+      setTimeout(() => {
+        for (let h = 0; h < 20; h++) {
+          setTimeout(() => {
+            audio.playNoise(0.08, 0.25);
+            slashes.push({ x: ex + (Math.random() - 0.5) * 110, y: ey + (Math.random() - 0.5) * 110, angle: Math.random() * Math.PI * 2, length: 140, width: 8, color: h % 2 === 0 ? '#00ffcc' : '#ffffff', alpha: 1 });
+            popups.push({ x: ex + (Math.random() - 0.5) * 120, y: ey - 20 + (Math.random() - 0.5) * 90, vy: -3.0, text: `${(4999999999).toLocaleString()}!`, sub: '🗡️STAB!', big: false, subColor: '#00ffcc', a: 1 });
+          }, h * 25);
+        }
+        setTimeout(() => { clockFx = null; executeImpact(res); }, 520);
+      }, 150);
+    }, 1600);
+    return;
+  }
+
+  activeCast = { phase: 'charge', timer: 0, maxC: 24, px: 135, py: H * 0.54, res };
+  for (let i = 0; i < 3; i++) waves.push({ x: 135, y: H * 0.54, r: 90 + i * 35, sp: -4.2, lw: 6, col: i % 2 === 0 ? res.attr.color : '#ffffff', a: 1 });
+}
+
+function executeImpact(res) {
+  const W = arenaCanvas.width || innerWidth, H = arenaCanvas.height || innerHeight, px = 110, py = H * 0.56, ex = W - 110, ey = H * 0.56;
+  const isTop = ['EX', 'ADMIN'].includes(res.rank), isHigh = ['SS', 'SSS', 'EX', 'ADMIN'].includes(res.rank);
+  flashCol = res.attr.color; flashAlpha = isTop ? 0.85 : 0.65;
+  shakeTime = isTop ? 45 : isHigh ? 30 : 18;
+  timeScale = isTop ? 0.08 : isHigh ? 0.14 : 0.3;
+
+  if (res.mode === 'magic') {
+    beams.push({ x1: px + 25, y1: py - 10, x2: ex, y2: ey, color: res.attr.color, width: isTop ? 64 : 32, alpha: 1 });
+    beams.push({ x1: px + 25, y1: py - 10, x2: ex, y2: ey, color: '#ffffff', width: isTop ? 24 : 12, alpha: 1 });
+  } else {
+    for (let i = 0; i < 16; i++) slashes.push({ x: ex + (Math.random() - 0.5) * 120, y: ey + (Math.random() - 0.5) * 120, angle: (Math.random() - 0.5) * Math.PI, length: isTop ? 240 : 170, width: isTop ? 22 : 14, color: i % 3 === 0 ? '#ffffff' : res.attr.color, alpha: 1 });
+  }
+  for (let i = 0; i < 3; i++) waves.push({ x: ex, y: ey, r: 10, sp: 16 + i * 7, lw: 10 - i * 2, col: i === 1 ? '#ffffff' : res.attr.color, a: 1 });
+  for (let i = 0; i < 120; i++) {
+    const ang = Math.random() * Math.PI * 2, spd = Math.random() * 18 + 3;
+    particles.push({ x: ex, y: ey, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, size: Math.random() * 8 + 2, col: i % 3 === 0 ? '#ffffff' : res.attr.color, a: 1, emoji: i < 12 ? res.attr.icon : null });
+  }
+  popups.push({ x: ex, y: ey - 50, vy: -2.0, text: `${res.dmg.toLocaleString()}!!`, sub: `[${res.rank}] ${res.attr.name}`, big: true, subColor: res.attr.color, a: 1 });
+
   if (battleType !== 'train') {
     eHP = Math.max(0, eHP - res.dmg);
-    if (eHP <= 0) setTimeout(() => { const rw = battleType === 'boss' && currentBoss ? Math.floor(currentBoss.hp * 0.2) : 300; addExp(rw); document.getElementById('arenaMsgHud').textContent = `🏆 勝利！ +${rw} EXP 獲得！`; eHP = eMaxHP; }, 600);
-    else setTimeout(() => { if (document.getElementById('arenaScreen').style.display === 'none') return; const ed = Math.floor(eMaxHP * 0.04 + Math.random() * 40); pHP = Math.max(1, pHP - ed); popups.push({ x: px, y: py - 40, vy: -1.2, text: `-${ed}`, sub: 'COUNTER', big: false, subColor: '#ff4d4d', a: 1 }); }, 500);
+    if (eHP <= 0) setTimeout(() => { const rw = battleType === 'boss' && currentBoss ? Math.floor(currentBoss.hp * 0.0001) : 500; addExp(rw); document.getElementById('arenaMsgHud').textContent = `🏆 完全撃破！ +${rw} EXP 獲得！`; eHP = eMaxHP; }, 600);
+    else setTimeout(() => { if (document.getElementById('arenaScreen').style.display === 'none') return; const ed = Math.floor(eMaxHP * 0.00001 + Math.random() * 50); pHP = Math.max(1, pHP - ed); popups.push({ x: px, y: py - 40, vy: -1.2, text: `-${ed}`, sub: 'COUNTER', big: false, subColor: '#ff4d4d', a: 1 }); }, 500);
   }
 }
 let lastTime = performance.now(), frames = 0;
@@ -154,39 +287,115 @@ function renderArena(now) {
   if (now - lastTime >= 1000) { const f = document.getElementById('fpsMonitor'); if (f) f.textContent = `FPS: ${frames}`; frames = 0; lastTime = now; }
   const pm = document.getElementById('particleMonitor'); if (pm) pm.textContent = `粒子: ${particles.length}`;
   if (document.getElementById('arenaScreen').style.display === 'none') return;
+
+  if (timeScale < 1) timeScale = Math.min(1, timeScale + 0.014);
   const W = arenaCanvas.width = innerWidth, H = arenaCanvas.height = innerHeight;
   ctx.save();
-  if (shakeTime > 0) { shakeTime--; ctx.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14); }
-  const grad = ctx.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, '#090d1e'); grad.addColorStop(1, '#1a103c');
+  if (shakeTime > 0) { dummyHit = shakeTime; shakeTime--; const power = Math.min(35, shakeTime * 1.1); ctx.translate((Math.random() - 0.5) * power, (Math.random() - 0.5) * power); }
+  const grad = ctx.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, '#050712'); grad.addColorStop(1, '#1c0b3d');
   ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
-  const px = 110, py = H * 0.55, ex = W - 110, ey = H * 0.45;
-  ctx.font = '48px Arial'; ctx.textAlign = 'center';
-  ctx.fillText(mode === 'magic' ? '🧙‍♂️' : '🗡️', px, py);
-  ctx.fillText(battleType === 'train' ? '🎯' : battleType === 'vs' ? '🥷' : (currentBoss && currentBoss.secret ? '👁️' : '🐉'), ex, ey);
-  slashes.forEach((s, i) => { ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.angle); ctx.globalAlpha = s.alpha; ctx.fillStyle = s.color; ctx.beginPath(); ctx.ellipse(0, 0, s.length, s.width, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); s.alpha -= 0.04; if (s.alpha <= 0) slashes.splice(i, 1); });
-  beams.forEach((b, i) => { ctx.save(); ctx.globalAlpha = b.alpha; ctx.strokeStyle = b.color; ctx.lineWidth = b.width * b.alpha; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke(); ctx.restore(); b.alpha -= 0.04; if (b.alpha <= 0) beams.splice(i, 1); });
-  for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.x += p.vx; p.y += p.vy; p.a -= 0.025; if (p.a <= 0) { particles.splice(i, 1); continue; } ctx.save(); ctx.globalAlpha = p.a; if (p.emoji) { ctx.font = '22px Arial'; ctx.fillText(p.emoji, p.x, p.y); } else { ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); }
-  for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i]; w.r += w.sp; w.a -= 0.03; if (w.a <= 0) { waves.splice(i, 1); continue; } ctx.save(); ctx.strokeStyle = w.col; ctx.globalAlpha = w.a; ctx.lineWidth = w.lw; ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
-  for (let i = popups.length - 1; i >= 0; i--) { const d = popups[i]; d.y += d.vy; d.a -= 0.015; if (d.a <= 0) { popups.splice(i, 1); continue; } ctx.save(); ctx.globalAlpha = d.a; ctx.font = d.big ? '900 30px Arial' : '900 22px Arial'; ctx.textAlign = 'center'; ctx.strokeStyle = '#000'; ctx.lineWidth = 6; ctx.strokeText(d.text, d.x, d.y); ctx.fillStyle = '#fff'; ctx.fillText(d.text, d.x, d.y); ctx.font = 'bold 14px Arial'; ctx.fillStyle = d.subColor; ctx.fillText(d.sub, d.x, d.y - 26); ctx.restore(); }
+  ctx.strokeStyle = 'rgba(120, 200, 255, 0.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, H * 0.62); ctx.lineTo(W, H * 0.62); ctx.stroke();
+
+  const px = 110, py = H * 0.56, hitOffset = dummyHit > 0 ? Math.sin(dummyHit * 2.2) * 32 : 0;
+  if (dummyHit > 0) dummyHit--;
+  const ex = W - 110 + hitOffset, ey = H * 0.56;
+
+  ctx.strokeStyle = mode === 'magic' ? '#4dd2ff' : '#ff4d88'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(px, py + 24, 46, 12, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.font = '56px Arial'; ctx.textAlign = 'center';
+  ctx.fillText(mode === 'magic' ? '🧙‍♂️' : '🥷', px, py + 10);
+
+  if (battleType === 'train') {
+    ctx.fillStyle = '#5c3a21'; ctx.fillRect(ex - 6, ey - 30, 12, 55); ctx.fillRect(ex - 26, ey - 14, 52, 10);
+    ctx.fillStyle = '#d29b6e'; ctx.beginPath(); ctx.arc(ex, ey - 38, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ff4d4d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ex, ey - 8, 10, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#aaa'; ctx.font = 'bold 12px Arial'; ctx.fillText('TRAINING DUMMY', ex, ey + 42);
+  } else {
+    ctx.font = '72px Arial';
+    ctx.fillText(battleType === 'vs' ? '🦹' : (currentBoss && currentBoss.shadow ? '👁️' : '🐉'), ex, ey + 10);
+  }
+
+  if (activeCast) {
+    activeCast.timer++;
+    const prog = activeCast.timer / activeCast.maxC, r = 12 + prog * 58;
+    ctx.translate((Math.random() - 0.5) * 6 * prog, (Math.random() - 0.5) * 6 * prog);
+    ctx.save();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(activeCast.px, activeCast.py, r * 1.35, prog * 8, prog * 8 + Math.PI * 1.4); ctx.stroke();
+    ctx.fillStyle = activeCast.res.attr.color; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(activeCast.px, activeCast.py, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(activeCast.px, activeCast.py, r * 0.55, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    for (let k = 0; k < 4; k++) { const ang = Math.random() * Math.PI * 2; particles.push({ x: activeCast.px + Math.cos(ang) * 110, y: activeCast.py + Math.sin(ang) * 110, vx: -Math.cos(ang) * 8, vy: -Math.sin(ang) * 8, size: 4, col: k % 2 === 0 ? activeCast.res.attr.color : '#fff', a: 1 }); }
+    if (activeCast.timer >= activeCast.maxC) { executeImpact(activeCast.res); activeCast = null; }
+  }
+
+  if (darkGuns) {
+    darkGuns.timer++;
+    [darkGuns.py - 22, darkGuns.py + 22].forEach(gy => {
+      ctx.save(); ctx.fillStyle = '#090014'; ctx.strokeStyle = '#b366ff'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(darkGuns.px + 10, gy, 9, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.font = '20px Arial'; ctx.textAlign = 'center'; ctx.fillText('🔫', darkGuns.px + 16, gy + 7); ctx.restore();
+    });
+    if (darkGuns.timer >= darkGuns.maxT) darkGuns = null;
+  }
+
+  if (swordMagicFx) {
+    swordMagicFx.timer++;
+    ctx.save(); ctx.translate(swordMagicFx.cx, swordMagicFx.cy); ctx.rotate(swordMagicFx.timer * 0.08);
+    ctx.strokeStyle = '#4dd2ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 85, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2); ctx.stroke();
+    for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 85, Math.sin(a) * 85); ctx.lineTo(Math.cos(a + Math.PI * 2 / 3) * 85, Math.sin(a + Math.PI * 2 / 3) * 85); ctx.stroke(); }
+    ctx.restore();
+    swordMagicFx.swords.forEach(sw => {
+      if (sw.hit) return;
+      if (sw.launched) { sw.x += (W - 110 - sw.x) * 0.28; sw.y += (H * 0.56 - sw.y) * 0.28; }
+      ctx.save(); ctx.translate(sw.x, sw.y); ctx.rotate(Math.atan2(H * 0.56 - sw.y, W - 110 - sw.x));
+      ctx.fillStyle = '#fff099'; ctx.shadowColor = '#ffd700'; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(-14, -4); ctx.lineTo(-14, 4); ctx.closePath(); ctx.fill(); ctx.restore();
+    });
+    if (swordMagicFx.timer >= swordMagicFx.maxT) swordMagicFx = null;
+  }
+
+  if (clockFx) {
+    clockFx.timer++;
+    if (clockFx.phase === 'stop') {
+      ctx.save(); ctx.fillStyle = 'rgba(15, 0, 35, 0.55)'; ctx.fillRect(0, 0, W, H);
+      ctx.translate(clockFx.ex, clockFx.ey); ctx.strokeStyle = 'rgba(0, 255, 204, 0.45)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, 145, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 125, 0, Math.PI * 2); ctx.stroke();
+      for (let t = 0; t < 12; t++) { const a = (t / 12) * Math.PI * 2; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 115, Math.sin(a) * 115); ctx.lineTo(Math.cos(a) * 145, Math.sin(a) * 145); ctx.stroke(); }
+      ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -105); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(75, 0); ctx.stroke(); ctx.restore();
+    }
+    clockFx.knives.forEach(k => {
+      if (!k.visible) return;
+      if (k.rush) { k.x += (clockFx.ex - k.x) * 0.35; k.y += (clockFx.ey - k.y) * 0.35; }
+      ctx.save(); ctx.translate(k.x, k.y); ctx.rotate(k.ang); ctx.fillStyle = '#e0ffff'; ctx.shadowColor = '#00ffcc'; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-10, -3); ctx.lineTo(-10, 3); ctx.closePath(); ctx.fill(); ctx.restore();
+    });
+  }
+
+  slashes.forEach((s, i) => { ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.angle); ctx.globalAlpha = s.alpha; ctx.fillStyle = s.color; ctx.beginPath(); ctx.ellipse(0, 0, s.length, s.width, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); s.alpha -= 0.04 * timeScale; if (s.alpha <= 0) slashes.splice(i, 1); });
+  beams.forEach((b, i) => { ctx.save(); ctx.globalAlpha = b.alpha; ctx.strokeStyle = b.color; ctx.lineWidth = b.width * b.alpha; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke(); ctx.restore(); b.alpha -= 0.04 * timeScale; if (b.alpha <= 0) beams.splice(i, 1); });
+  for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.x += p.vx * timeScale; p.y += p.vy * timeScale; p.a -= 0.022 * timeScale; if (p.a <= 0) { particles.splice(i, 1); continue; } ctx.save(); ctx.globalAlpha = p.a; if (p.emoji) { ctx.font = '26px Arial'; ctx.fillText(p.emoji, p.x, p.y); } else { ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); }
+  for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i]; w.r += w.sp * timeScale; w.a -= 0.03 * timeScale; if (w.a <= 0 || w.r <= 0) { waves.splice(i, 1); continue; } ctx.save(); ctx.strokeStyle = w.col; ctx.globalAlpha = w.a; ctx.lineWidth = w.lw; ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+  for (let i = popups.length - 1; i >= 0; i--) { const d = popups[i]; d.y += d.vy * timeScale; d.a -= 0.015 * timeScale; if (d.a <= 0) { popups.splice(i, 1); continue; } ctx.save(); ctx.globalAlpha = d.a; ctx.font = d.big ? '900 34px Arial' : '900 16px Arial'; ctx.textAlign = 'center'; ctx.strokeStyle = '#000'; ctx.lineWidth = d.big ? 7 : 4; ctx.strokeText(d.text, d.x, d.y); ctx.fillStyle = '#fff'; ctx.fillText(d.text, d.x, d.y); ctx.font = 'bold 13px Arial'; ctx.fillStyle = d.subColor; ctx.fillText(d.sub, d.x, d.y - (d.big ? 30 : 18)); ctx.restore(); }
+
   if (battleType !== 'train') {
     ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(16, 82, 210, 32); ctx.fillRect(W - 226, 82, 210, 32);
     ctx.fillStyle = '#00ff88'; ctx.fillRect(22, 100, 198 * Math.max(0, pHP / pMaxHP), 8);
     ctx.fillStyle = '#ff007f'; ctx.fillRect(W - 220, 100, 198 * Math.max(0, eHP / eMaxHP), 8);
     ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Arial'; ctx.textAlign = 'left';
-    ctx.fillText(`PLAYER HP: ${pHP}`, 22, 95); ctx.fillText(`${currentBoss ? currentBoss.name : 'RIVAL'} HP: ${eHP}`, W - 220, 95);
+    ctx.fillText(`PLAYER HP: ${pHP}`, 22, 95); ctx.fillText(`${currentBoss ? currentBoss.name : 'RIVAL'} HP: ${eHP.toLocaleString()}`, W - 220, 95);
   }
   if (glassCutin) {
-    glassCutin.timer++; ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, H * 0.35, W, 110);
-    ctx.strokeStyle = glassCutin.color; ctx.lineWidth = 3; ctx.strokeRect(0, H * 0.35, W, 110);
-    ctx.fillStyle = glassCutin.color; ctx.font = '900 28px Arial'; ctx.textAlign = 'center'; ctx.fillText(`[${glassCutin.rank}] ${glassCutin.text}`, W / 2, H * 0.35 + 65);
-    glassCutin.shards.forEach(sh => { sh.x += sh.vx; sh.y += sh.vy; sh.vy += 0.5; ctx.save(); ctx.translate(sh.x, sh.y); ctx.rotate(sh.rot); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.moveTo(0, -sh.size / 2); ctx.lineTo(sh.size / 2, sh.size / 2); ctx.lineTo(-sh.size / 2, sh.size / 2); ctx.closePath(); ctx.fill(); ctx.restore(); });
-    ctx.restore(); if (glassCutin.timer > 55) glassCutin = null;
+    glassCutin.timer++; ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, H * 0.34, W, 120);
+    ctx.strokeStyle = glassCutin.color; ctx.lineWidth = 4; ctx.strokeRect(0, H * 0.34, W, 120);
+    ctx.fillStyle = glassCutin.color; ctx.font = '900 32px Arial'; ctx.textAlign = 'center'; ctx.fillText(`[${glassCutin.rank}] ${glassCutin.text}`, W / 2, H * 0.34 + 70);
+    glassCutin.shards.forEach(sh => { sh.x += sh.vx * timeScale; sh.y += sh.vy * timeScale; sh.vy += 0.6 * timeScale; ctx.save(); ctx.translate(sh.x, sh.y); ctx.rotate(sh.rot); ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.moveTo(0, -sh.size / 2); ctx.lineTo(sh.size / 2, sh.size / 2); ctx.lineTo(-sh.size / 2, sh.size / 2); ctx.closePath(); ctx.fill(); ctx.restore(); });
+    ctx.restore(); if (glassCutin.timer > 65) glassCutin = null;
   }
   ctx.restore();
   if (flashAlpha > 0.01) { ctx.save(); ctx.fillStyle = flashCol; ctx.globalAlpha = flashAlpha; ctx.fillRect(0, 0, W, H); ctx.restore(); flashAlpha *= 0.88; }
 }
 requestAnimationFrame(renderArena);
-
 function selectBoss(b) {
   battleType = 'boss'; currentBoss = b; eMaxHP = eHP = b.hp; pMaxHP = pHP = 1000 + player.level * 150;
   document.getElementById('bossModal').style.display = 'none';
@@ -198,7 +407,8 @@ function renderDex() {
   if (!list.length) { grid.innerHTML = 'まだ記録された詠唱がありません'; return; }
   list.forEach(item => {
     const attr = ATTRS.find(a => a.id === item.attr) || ATTRS[0], card = document.createElement('div');
-    card.className = 'dex-card'; card.innerHTML = `<div style="color:${attr.color};font-weight:bold;">${attr.icon} [${item.rank}]</div><div>${item.name}</div>`;
+    card.className = 'dex-card'; card.innerHTML = `<div style="color:${attr.color};font-weight:bold;">${attr.icon} [${item.rank}]</div><div class="d-name"></div>`;
+    card.querySelector('.d-name').textContent = item.name;
     card.addEventListener('click', () => { document.getElementById('dexModal').style.display = 'none'; mode = dexTab; refreshUI(); spellInput.value = item.name; triggerSpell(item.name); });
     grid.appendChild(card);
   });
@@ -208,7 +418,29 @@ const spellInput = document.getElementById('spellInput');
 document.getElementById('castBtn').addEventListener('click', () => { audio.init(); triggerSpell(spellInput.value); });
 spellInput.addEventListener('keypress', e => { if (e.key === 'Enter') { audio.init(); triggerSpell(spellInput.value); } });
 document.getElementById('adminExBtn').addEventListener('click', () => { audio.init(); triggerSpell('紅蓮の創世神話・終焉のインフィニティバースト'); });
-document.getElementById('adminUltBtn').addEventListener('click', () => { audio.init(); const a = ['ソードアート・スターバースト', '天翔ける星詠みの極大消滅呪文', '深淵の虚無を裂く神滅の刃']; triggerSpell(a[Math.floor(Math.random() * a.length)]); });
+
+document.getElementById('adminUltBtn').addEventListener('click', () => {
+  audio.init();
+  const list = [
+    { name: '皇帝（エンペラー）', type: 'emperor', color: '#b366ff', desc: '闇の空間から二丁の魔銃を召喚し、SS以上の全属性魔法を150連射！' },
+    { name: 'ソード&マジック', type: 'swordMagic', color: '#ffd700', desc: '空中に30本の光の剣を展開して投擲し、巨大魔法陣から極太ビームを放つ！' },
+    { name: '古代の旅行者clock', type: 'clock', color: '#00ffcc', desc: '時を止め、相手の周囲に数万本のナイフを配置。「そして時は動き出す」で滅多刺しにする！' }
+  ];
+  const item = list[adminUltIndex % list.length];
+  adminUltIndex++;
+  const res = { clean: item.name, attr: item.type === 'emperor' ? ATTRS[5] : item.type === 'swordMagic' ? ATTRS[4] : ATTRS[1], rank: 'ADMIN', dmg: 99999999999, mode: item.type === 'clock' ? 'sword' : 'magic', adminType: item.type };
+  audio.playCast('ADMIN'); combo++;
+  const sum = document.getElementById('lastResultSummary');
+  sum.innerHTML = `<div id="admTitle" style="color:${item.color};font-weight:bold;"></div><div id="admDesc"></div>`;
+  document.getElementById('admTitle').textContent = `💻 [ADMIN] 「${item.name}」発動！`;
+  document.getElementById('admDesc').textContent = item.desc;
+  document.getElementById('arenaScreen').style.display = 'flex';
+  document.getElementById('arenaComboHud').textContent = `🔥 ${combo} COMBO`;
+  document.getElementById('arenaMsgHud').textContent = `💻 [ADMIN] ${item.name} 発動！`;
+  glassCutin = { timer: 0, text: item.name, rank: 'ADMIN', color: item.color, shards: Array.from({ length: 28 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, vx: (Math.random() - 0.5) * 24, vy: (Math.random() - 0.5) * 24 - 4, size: Math.random() * 45 + 20, rot: Math.random() * Math.PI })) };
+  spawnBattleEffects(res);
+});
+
 document.getElementById('adminLvBtn').addEventListener('click', () => { audio.init(); addExp(player.level * 100); });
 document.getElementById('adminBossBtn').addEventListener('click', () => selectBoss(BOSS_LIST[Math.floor(Math.random() * BOSS_LIST.length)]));
 document.getElementById('modeMagicBtn').addEventListener('click', () => { mode = 'magic'; refreshUI(); });
@@ -219,8 +451,8 @@ document.getElementById('openArenaBtn').addEventListener('click', () => document
 document.getElementById('backToChantBtn').addEventListener('click', () => document.getElementById('arenaScreen').style.display = 'none');
 document.getElementById('openBossBtn').addEventListener('click', () => {
   const box = document.getElementById('bossListContainer'); box.innerHTML = '';
-  BOSS_LIST.filter(b => !b.secret || player.level >= 20).forEach(b => {
-    const div = document.createElement('div'); div.className = 'boss-item' + (b.secret ? ' shadow' : '');
+  BOSS_LIST.filter(b => !b.shadow || player.level >= 20).forEach(b => {
+    const div = document.createElement('div'); div.className = 'boss-item' + (b.shadow ? ' shadow' : '');
     div.innerHTML = `<div><strong style="color:${b.color}">${b.name}</strong> (HP: ${b.hp.toLocaleString()})<div style="font-size:0.75rem;color:#aaa;">${b.desc}</div></div>`;
     div.addEventListener('click', () => selectBoss(b)); box.appendChild(div);
   });
@@ -237,10 +469,9 @@ document.getElementById('resetBtn').addEventListener('click', () => { if (confir
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (SR) {
   const rec = new SR(); rec.lang = 'ja-JP'; const vBtn = document.getElementById('voiceBtn');
-vBtn.addEventListener('click', () => { audio.init(); try { rec.start(); vBtn.classList.add('listening'); vBtn.textContent = '🎙️ 聞き取り中...'; } catch (e) {} });
-rec.onresult = e => { const s = e.results[0][0].transcript; spellInput.value = s; triggerSpell(s); };
-rec.onend = () => { vBtn.classList.remove('listening'); vBtn.textContent = '🎤 音声詠唱'; };
+  vBtn.addEventListener('click', () => { audio.init(); try { rec.start(); vBtn.classList.add('listening'); vBtn.textContent = '🎙️ 聞き取り中...'; } catch (e) {} });
+  rec.onresult = e => { const s = e.results[0][0].transcript; spellInput.value = s; triggerSpell(s); };
+  rec.onend = () => { vBtn.classList.remove('listening'); vBtn.textContent = '🎤 音声詠唱'; };
 } else document.getElementById('voiceBtn').style.display = 'none';
 
 refreshUI();
-
