@@ -594,3 +594,123 @@ if (SR) {
 } else { voiceBtn.style.display = 'none'; }
 
 updateLevelUI(); updateWeaponHud(); renderDex(); requestAnimationFrame(loop);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i]; p.x += p.vx; p.y += p.vy; p.a -= p.dec;
+    if (p.a <= 0) { particles.splice(i, 1); continue; }
+    ctx.globalAlpha = p.a;
+    if (p.emoji) { ctx.font = '24px Arial'; ctx.fillText(p.emoji, p.x, p.y); }
+    else { ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); }
+  }
+  ctx.restore();
+
+  for (let i = waves.length - 1; i >= 0; i--) {
+    const w = waves[i]; w.r += w.sp; w.a -= 0.025;
+    if (w.a <= 0) { waves.splice(i, 1); continue; }
+    ctx.save(); ctx.strokeStyle = w.col; ctx.globalAlpha = w.a; ctx.lineWidth = w.lw; ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
+
+  for (let i = popups.length - 1; i >= 0; i--) {
+    const d = popups[i]; d.y += d.vy; d.a -= 0.013;
+    if (d.a <= 0) { popups.splice(i, 1); continue; }
+    ctx.save(); ctx.globalAlpha = d.a; ctx.font = d.big ? '900 28px Arial' : '900 22px Arial'; ctx.textAlign = 'center';
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 6; ctx.strokeText(d.text, d.x, d.y);
+    ctx.fillStyle = d.sub; ctx.fillText(d.text, d.x, d.y); ctx.restore();
+  }
+
+  ctx.restore();
+
+  if (battleType !== 'train') {
+    ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(16, 82, 210, 32); ctx.fillRect(W - 226, 82, 210, 32);
+    ctx.fillStyle = '#00ff88'; ctx.fillRect(22, 100, 198 * Math.max(0, pHP / pMaxHP), 8);
+    ctx.fillStyle = '#ff007f'; ctx.fillRect(W - 220, 100, 198 * Math.max(0, eHP / eMaxHP), 8);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px Arial'; ctx.textAlign = 'left';
+    ctx.fillText(`YOU HP: ${pHP}/${pMaxHP}`, 22, 95);
+    ctx.fillText(`${curBoss ? curBoss.name : 'RIVAL'}`, W - 220, 95);
+  }
+
+  if (glassCutin) {
+    glassCutin.timer++;
+    ctx.save();
+    if (!glassCutin.shattered) {
+      ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, H * 0.34, W, H * 0.24);
+      ctx.strokeStyle = glassCutin.attr.color; ctx.lineWidth = 4; ctx.strokeRect(0, H * 0.34, W, H * 0.24);
+      ctx.font = `900 ${Math.min(48, W * 0.075)}px Arial`; ctx.textAlign = 'center';
+      ctx.fillStyle = glassCutin.attr.sub; ctx.shadowBlur = 25; ctx.shadowColor = glassCutin.attr.color;
+      ctx.fillText(`${glassCutin.attr.icon} ${glassCutin.text} ${glassCutin.attr.icon}`, W / 2, H * 0.48);
+    } else {
+      glassCutin.shards.forEach(sh => {
+        sh.x += sh.vx; sh.y += sh.vy; sh.vy += 0.8; sh.rot += sh.vr;
+        ctx.save(); ctx.translate(sh.x, sh.y); ctx.rotate(sh.rot);
+        ctx.fillStyle = glassCutin.attr.sub; ctx.globalAlpha = Math.max(0, 1 - (glassCutin.timer - 30) / 35);
+        ctx.beginPath(); ctx.moveTo(0, -sh.size); ctx.lineTo(sh.size * 0.8, sh.size * 0.6); ctx.lineTo(-sh.size * 0.8, sh.size * 0.6); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      });
+      if (glassCutin.timer > 65) glassCutin = null;
+    }
+    ctx.restore();
+  }
+
+  if (flashA > 0.01) { ctx.fillStyle = flashCol; ctx.globalAlpha = flashA; ctx.fillRect(0, 0, W, H); flashA *= 0.85; }
+  requestAnimationFrame(renderArena);
+}
+
+// 6. ボタン＆モーダル・音声イベント
+document.getElementById('castBtn').addEventListener('click', () => { audio.init(); const r = evaluateSpell(spellInput.value); if (r) launchSpell(r); });
+spellInput.addEventListener('keypress', e => { if (e.key === 'Enter') { audio.init(); const r = evaluateSpell(spellInput.value); if (r) launchSpell(r); } });
+document.getElementById('adminExBtn').addEventListener('click', () => { audio.init(); const r = evaluateSpell('エクスカリバー', 'EX'); if (r) launchSpell(r); });
+document.getElementById('adminUltBtn').addEventListener('click', () => { audio.init(); const arts = ['ソードアンドマジック', 'ドラゴン召喚', '皇帝']; const r = evaluateSpell(arts[Math.floor(Math.random() * 3)], 'ADMIN'); if (r) launchSpell(r); });
+document.getElementById('adminLvBtn').addEventListener('click', () => { audio.init(); addExp(player.level * 100); });
+document.getElementById('adminBossBtn').addEventListener('click', () => { selectBoss(BOSS_LIST[Math.floor(Math.random() * BOSS_LIST.length)]); arenaScreen.style.display = 'flex'; });
+
+document.getElementById('modeMagicBtn').addEventListener('click', () => { mode = 'magic'; refreshUI(); });
+document.getElementById('modeSwordBtn').addEventListener('click', () => { if (player.level < 10) return alert('Lv.10で解放されます！'); mode = 'sword'; refreshUI(); });
+document.getElementById('bgmSwitchBtn').addEventListener('click', function() { audio.init(); this.textContent = `🎵 曲: ${audio.switchSong()}`; });
+document.getElementById('bgmToggleBtn').addEventListener('click', function() { audio.init(); audio.bgmEnabled = !audio.bgmEnabled; this.textContent = audio.bgmEnabled ? '🔊 ON' : '🔇 OFF'; });
+document.getElementById('openArenaBtn').addEventListener('click', () => { arenaScreen.style.display = 'flex'; });
+document.getElementById('backToChantBtn').addEventListener('click', () => { arenaScreen.style.display = 'none'; });
+
+document.getElementById('openBossBtn').addEventListener('click', () => {
+  const box = document.getElementById('bossListContainer'); box.innerHTML = '';
+  BOSS_LIST.filter(b => !b.secret).forEach(b => {
+    const div = document.createElement('div'); div.className = 'boss-item' + (b.shadow ? ' shadow' : '');
+    div.innerHTML = `<div><strong>${b.name}</strong><div style="font-size:0.72rem;color:#aaa">${b.desc}</div></div><div style="color:#ffd700;font-weight:bold">SS${b.shots}発</div>`;
+    div.addEventListener('click', () => selectBoss(b)); box.appendChild(div);
+  });
+  document.getElementById('bossModal').style.display = 'flex';
+});
+document.getElementById('closeBossModal').addEventListener('click', () => { document.getElementById('bossModal').style.display = 'none'; });
+
+document.getElementById('openVsBtn').addEventListener('click', () => {
+  battleType = 'vs'; curBoss = null; pMaxHP = 100 + (player.level - 1) * 10; pHP = pMaxHP; eMaxHP = 150; eHP = 150;
+  targetBanner.textContent = '⚔️ 1vs1 空中決闘モード（EX＝約50ダメージ基準）';
+  arenaScreen.style.display = 'flex';
+});
+
+function renderDex() {
+  const grid = document.getElementById('dexGrid'); grid.innerHTML = '';
+  const list = dexTab === 'magic' ? infMagic : infSword;
+  list.forEach(item => {
+    const attr = ATTRS.find(a => a.id === item.attr) || ATTRS[0];
+    const card = document.createElement('div'); card.className = 'dex-card';
+    card.innerHTML = `<div style="color:${attr.color};font-weight:bold">${attr.icon} [${item.rank}]</div><div style="color:#ffd700;margin:3px 0">${item.word}</div><div style="font-size:0.68rem;color:#aaa">${item.dmg.toLocaleString()}</div>`;
+    card.addEventListener('click', () => { document.getElementById('dexModal').style.display = 'none'; mode = dexTab; refreshUI(); const r = evaluateSpell(item.word, item.rank); if (r) launchSpell(r); });
+    grid.appendChild(card);
+  });
+}
+document.getElementById('openDexBtn').addEventListener('click', () => { renderDex(); document.getElementById('dexModal').style.display = 'flex'; });
+document.getElementById('closeDexModal').addEventListener('click', () => { document.getElementById('dexModal').style.display = 'none'; });
+document.getElementById('tabMagicDex').addEventListener('click', function() { dexTab = 'magic'; this.classList.add('active'); document.getElementById('tabSwordDex').classList.remove('active'); renderDex(); });
+document.getElementById('tabSwordDex').addEventListener('click', function() { dexTab = 'sword'; this.classList.add('active'); document.getElementById('tabMagicDex').classList.remove('active'); renderDex(); });
+document.getElementById('resetBtn').addEventListener('click', () => { if (confirm('全データをリセットしますか？')) { localStorage.clear(); location.reload(); } });
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  const rec = new SR(); rec.lang = 'ja-JP';
+  const vBtn = document.getElementById('voiceBtn');
+  vBtn.addEventListener('click', () => { audio.init(); try { rec.start(); vBtn.classList.add('listening'); vBtn.textContent = '🎤 聴取中...'; } catch(e) {} });
+  rec.onresult = e => { spellInput.value = e.results[0][0].transcript; const r = evaluateSpell(spellInput.value); if (r) launchSpell(r); };
+  rec.onend = () => { vBtn.classList.remove('listening'); vBtn.textContent = '🎤 音声詠唱'; };
+} else { document.getElementById('voiceBtn').style.display = 'none'; }
+
+refreshUI(); requestAnimationFrame(renderArena);
